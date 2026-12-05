@@ -34,6 +34,8 @@ export function useBudgetTransactions() {
       const { data, error } = await supabase
         .from('budget_transactions')
         .select('*')
+        // Business rows never enter the personal budget (see plaidTargets.ts).
+        .neq('account_id', 'chase-business')
         .order('date', { ascending: false });
       if (error) console.error('Failed to load transactions:', error);
       setTransactions((data || []).map(rowToTx));

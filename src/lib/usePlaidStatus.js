@@ -8,6 +8,7 @@ import { supabase } from './supabaseClient';
 export function usePlaidStatus(target) {
   const [linked, setLinked] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
+  const [balance, setBalance] = useState(null); // business accounts only
   // Unique per mount so React's dev-mode double-invoke (or a real remount)
   // never tries to re-subscribe a channel name Supabase already has open.
   const channelNameRef = useRef(`plaid_status_changes_${target}_${crypto.randomUUID()}`);
@@ -23,6 +24,7 @@ export function usePlaidStatus(target) {
       const status = data?.plaid_status?.[target];
       setLinked(!!status?.linked);
       setLastSyncedAt(status?.lastSyncedAt ?? null);
+      setBalance(status?.balance ?? null);
     } catch (err) {
       console.error('Failed to load Plaid status:', err);
     }
@@ -44,5 +46,5 @@ export function usePlaidStatus(target) {
     };
   }, [reload]);
 
-  return { linked, lastSyncedAt, reload };
+  return { linked, lastSyncedAt, balance, reload };
 }

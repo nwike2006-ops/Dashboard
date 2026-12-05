@@ -195,7 +195,9 @@ async function syncBalance(supabaseAdmin, item, accountIds) {
   const total = data.accounts
     .filter((a) => accountIds.has(a.account_id))
     .reduce((sum, a) => sum + (isCredit ? a.balances.current ?? 0 : a.balances.available ?? a.balances.current ?? 0), 0);
-  await setAccountBalance(supabaseAdmin, item.account_id, total);
+  // A business balance must not enter the personal accounts list (net worth).
+  if (targetConfig(item.id).business) await setPlaidStatus(supabaseAdmin, item.id, { balance: total });
+  else await setAccountBalance(supabaseAdmin, item.account_id, total);
 }
 
 // Pulls whatever's changed since the last stored cursor (or everything, on
@@ -229,6 +231,7 @@ export async function syncTransactions(supabaseAdmin, itemRowId) {
     const { data: stateRow } = await supabaseAdmin.from('app_state').select('budget').eq('id', 'main').maybeSingle();
     const merchantMemory = stateRow?.budget?.merchantMemory || {};
     const accountIds = await matchingAccountIds(item);
+    const isBusiness = Boolean(targetConfig(item.id).business);
 
     let cursor = item.sync_cursor;
     const added = [];
@@ -252,7 +255,7 @@ export async function syncTransactions(supabaseAdmin, itemRowId) {
       if (!accountIds.has(txn.account_id)) continue; // belongs to a different account on this same Item
       const description = txn.merchant_name || txn.name;
       const isIncoming = Number(txn.amount) < 0;
-      const categoryId = isCreditCardPayment(txn)
+      const categoryId = isBusiness || isCreditCardPayment(txn)
         ? null
         : isIncoming && !isKnownRefund(description)
         ? null // a paycheck/transfer/interest deposit, not spending — leave uncategorized
@@ -266,7 +269,7 @@ export async function syncTransactions(supabaseAdmin, itemRowId) {
           category_id: categoryId,
           account_id: item.account_id,
           source: 'plaid',
-          excluded: isCreditCardPayment(txn),
+          excluded: isBusiness || isCreditCardPayment(txn),
           details: buildDetails(txn),
         },
         { onConflict: 'plaid_transaction_id' }
@@ -277,7 +280,7 @@ export async function syncTransactions(supabaseAdmin, itemRowId) {
     try {
       // Only `added` (brand-new transactions), never `modified` — a
       // pending→posted update to the same paycheck shouldn't re-send this.
-      await checkAndSendPaycheckReminder(supabaseAdmin, added);
+      if (!isBusiness) await checkAndSendPaycheckReminder(supabaseAdmin, added);
     } catch (err) {
       console.error('Failed to check paycheck reminder:', err?.message ?? err);
     }
@@ -313,6 +316,7 @@ export async function syncTransactions(supabaseAdmin, itemRowId) {
         .from('budget_transactions')
         .select('amount')
         .ilike('description', '%payroll%')
+        .neq('account_id', 'chase-business')
         .lt('amount', 0)
         .order('date', { ascending: false })
         .limit(3);

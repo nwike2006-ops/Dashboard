@@ -15,6 +15,19 @@ export const PLAID_TARGETS = {
     // under this target's single accountId.
     plaidType: 'depository',
   },
+  // Wike Ventures LLC (Peaks & Depths) business checking. Kept completely out
+  // of the personal budget: `business: true` makes syncTransactions.ts mark its
+  // rows excluded and store its balance on plaid_status instead of in
+  // app_state.budget.accounts, and the frontend filters its rows out. During
+  // Plaid Link, select ONLY the business checking account.
+  chaseBusiness: {
+    institutionName: 'Chase Business',
+    accountType: 'depository',
+    accountId: 'chase-business',
+    products: ['transactions'],
+    plaidType: 'depository',
+    business: true,
+  },
   schwab: {
     institutionName: 'Schwab',
     accountType: 'investment',

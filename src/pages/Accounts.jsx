@@ -48,6 +48,22 @@ function BankConnectionCard({ title, target, plaid }) {
   );
 }
 
+// Wike Ventures business checking. Shown on its own and never added to the
+// personal account balances or net worth.
+function BusinessBalanceCard({ plaid }) {
+  if (!plaid.linked) return null;
+  return (
+    <section className="card">
+      <div className="card-header">
+        <h2>Business balance (not part of your budget)</h2>
+        <span className="pill">
+          {plaid.balance == null ? 'Not synced yet' : `$${plaid.balance.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
+        </span>
+      </div>
+    </section>
+  );
+}
+
 function HoldingsCard({ linked }) {
   const { holdings, loading } = useInvestmentHoldings('schwab');
 
@@ -83,7 +99,7 @@ function HoldingsCard({ linked }) {
   );
 }
 
-export default function Accounts({ budgetState, setBudgetState, chasePlaid, schwabPlaid, marcusPlaid, creditCardPlaid }) {
+export default function Accounts({ budgetState, setBudgetState, chasePlaid, schwabPlaid, marcusPlaid, creditCardPlaid, chaseBusinessPlaid }) {
   function updateBalance(accountId, value) {
     setBudgetState((prev) => ({
       ...prev,
@@ -98,6 +114,8 @@ export default function Accounts({ budgetState, setBudgetState, chasePlaid, schw
       <h1 className="page-title">Accounts</h1>
 
       <BankConnectionCard title="Chase" target="chase" plaid={chasePlaid} />
+      <BankConnectionCard title="Chase Business" target="chaseBusiness" plaid={chaseBusinessPlaid} />
+      <BusinessBalanceCard plaid={chaseBusinessPlaid} />
       <BankConnectionCard title="Schwab" target="schwab" plaid={schwabPlaid} />
       <HoldingsCard linked={schwabPlaid.linked} />
       <BankConnectionCard title="Marcus by Goldman Sachs" target="marcus" plaid={marcusPlaid} />

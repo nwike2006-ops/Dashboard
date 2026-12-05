@@ -17,6 +17,7 @@ function App() {
   const [budgetState, setBudgetState, budgetLoading] = useBudgetState();
   const { transactions, addTransaction, recategorize, setExcluded } = useBudgetTransactions();
   const chasePlaid = usePlaidStatus('chase');
+  const chaseBusinessPlaid = usePlaidStatus('chaseBusiness');
   const schwabPlaid = usePlaidStatus('schwab');
   const marcusPlaid = usePlaidStatus('marcus');
   const creditCardPlaid = usePlaidStatus('creditCard');
@@ -65,6 +66,7 @@ function App() {
               budgetState={budgetState}
               setBudgetState={setBudgetState}
               chasePlaid={chasePlaid}
+              chaseBusinessPlaid={chaseBusinessPlaid}
               schwabPlaid={schwabPlaid}
               marcusPlaid={marcusPlaid}
               creditCardPlaid={creditCardPlaid}
